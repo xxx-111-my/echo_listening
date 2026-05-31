@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Echo v2 — 逐句精听</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#141210;--srf:#1c1916;--elv:#24211d;--hov:#2c2924;--bd:#302c26;
+  --t1:#e6ddd1;--t2:#9e9486;--t3:#6b6358;--ac:#c9a050;--acd:#8b6f3a;--acg:rgba(201,160,80,0.14);
+  --r6:6px;--r10:10px;--r16:16px;
+}
+html,body{height:100%;font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:var(--t1);overflow:hidden}
+.app{display:grid;grid-template-columns:320px 1fr;grid-template-rows:64px 1fr 40px;height:100vh;max-width:1440px;margin:0 auto}
+.hdr{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 32px;border-bottom:1px solid var(--bd);background:var(--srf)}
+.hdr h1{font-family:'Playfair Display',serif;font-size:26px;font-weight:600;color:var(--ac)}
+.hdr h1 span{color:var(--t2);font-weight:400;font-size:13px;margin-left:6px}
+.speed{display:flex;align-items:center;gap:8px;background:var(--elv);padding:5px 12px;border-radius:20px;font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:1px}
+.speed input[type=range]{width:80px;height:4px;-webkit-appearance:none;appearance:none;background:var(--bd);border-radius:2px;outline:none}
+.speed input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ac);cursor:pointer}
+.speed .v{font-size:13px;font-weight:500;color:var(--ac);min-width:36px;text-align:center}
+
+.side{background:var(--srf);border-right:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;padding:14px 16px 0;gap:2px}
+.tab{padding:7px 16px;border-radius:var(--r6) var(--r6) 0 0;font-size:13px;font-weight:500;cursor:pointer;color:var(--t3);background:0;border:0;font-family:inherit}
+.tab:hover{color:var(--t2)}
+.tab.on{color:var(--ac);background:var(--bg)}
+.sbody{flex:1;overflow-y:auto;background:var(--bg)}
+.shdr{padding:12px 14px 8px;display:flex;align-items:center;justify-content:space-between}
+.sttl{font-family:'Playfair Display',serif;font-size:15px;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:4px;padding:7px 14px;border:0;border-radius:var(--r6);font:13px 'DM Sans',sans-serif;font-weight:500;cursor:pointer;transition:.15s}
+.btn1{background:var(--ac);color:#141210}
+.btn1:hover{background:#d4af5a}
+.small{padding:3px 10px;font-size:11px;border-radius:12px}
+.flt{padding:4px 14px 10px;display:flex;gap:5px;flex-wrap:wrap}
+.chip{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500;background:var(--elv);color:var(--t2);cursor:pointer;border:1px solid transparent}
+.chip:hover{background:var(--hov)}
+.chip.on{background:var(--acg);color:var(--ac);border-color:var(--acd)}
+.list{flex:1;overflow-y:auto;padding:0 10px 10px;display:flex;flex-direction:column;gap:2px}
+.mi,.bi{padding:10px 12px;border-radius:var(--r6);cursor:pointer;border:1px solid transparent;display:flex;flex-direction:column;gap:2px;position:relative}
+.mi:hover,.bi:hover{background:var(--hov)}
+.mi.on{background:var(--acg);border-color:var(--acd)}
+.mi .tl{font-size:13px;font-weight:500}
+.mi .mt{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--t3)}
+.tag{padding:1px 7px;border-radius:8px;background:var(--elv);font-size:10px;font-weight:500;color:var(--t2)}
+.tag.tts{background:rgba(107,163,104,0.12);color:#6ba368}
+.mi .del{position:absolute;right:6px;top:50%;transform:translateY(-50%);opacity:0;background:0;border:0;color:var(--t3);cursor:pointer;font-size:15px;padding:2px}
+.mi:hover .del{opacity:1}
+.mi .del:hover{color:#c95a50}
+.bia{margin-top:4px}
+.btn-add{padding:3px 10px;font-size:11px;border-radius:10px;cursor:pointer;border:1px solid var(--acd);background:var(--elv);color:var(--ac);font:inherit}
+.btn-add:hover{background:var(--ac);color:#141210}
+.btn-add.done{background:rgba(107,163,104,0.12);color:#6ba368;border-color:transparent;cursor:default}
+.emp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--t3);padding:30px 16px;text-align:center}
+.emp em{font-size:30px;opacity:.2}
+.emp p{font-size:12px;line-height:1.6}
+
+.main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 44px;overflow-y:auto}
+.welc{text-align:center;max-width:400px}
+.welc h2{font-family:'Playfair Display',serif;font-size:28px;font-weight:600;margin-bottom:10px}
+.welc p{color:var(--t2);line-height:1.7;font-size:14px}
+.panel{width:100%;max-width:660px;display:flex;flex-direction:column;gap:18px}
+
+.phead{display:flex;align-items:center;gap:10px}
+.pcnt{font-size:13px;font-weight:500;color:var(--t2);min-width:70px}
+.pbar{flex:1;height:3px;background:var(--elv);border-radius:2px;overflow:hidden}
+.pbar div{height:100%;background:var(--ac);border-radius:2px;transition:width .3s;width:0}
+
+.dots{display:flex;align-items:center;justify-content:center;gap:4px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--elv);transition:all .3s}
+.dot.pass{background:var(--acd)}
+.dot.cur{background:var(--ac);box-shadow:0 0 6px var(--acg);transform:scale(1.3)}
+.dline{width:16px;height:1px;background:var(--bd)}
+.dline.pass{background:var(--acd)}
+.plbl{font-size:11px;color:var(--t3);text-align:center}
+.plbl.cur{color:var(--ac);font-weight:500}
+
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:10px;font-size:10px;font-weight:500;align-self:center}
+.badge.tts{background:rgba(107,163,104,0.12);color:#6ba368}
+.badge.file{background:var(--acg);color:var(--ac)}
+
+.sub{min-height:140px;padding:22px 28px;border-radius:var(--r16);background:var(--srf);border:1px solid var(--bd)}
+.sub .en{font-family:'Source Serif 4',serif;font-size:18px;line-height:1.7;color:var(--t1)}
+.sub .en.on{color:var(--ac)}
+.sub .zh{font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.7;color:var(--t2);border-top:1px solid var(--bd);padding-top:14px;margin-top:14px}
+.sub .zh.hide{display:none}
+.sub .ph{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:120px;color:var(--t3);font-size:12px;gap:6px}
+
+.shint{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--acg);border-radius:var(--r6);color:var(--ac);font-size:11px;font-weight:500;width:fit-content;margin:0 auto;opacity:0;transition:opacity .3s}
+.shint.show{opacity:1}
+
+.ctrl{display:flex;align-items:center;gap:14px}
+.play{width:52px;height:52px;border-radius:50%;border:0;background:var(--ac);color:#141210;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.play:hover{transform:scale(1.05);box-shadow:0 4px 16px var(--acg)}
+.play:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.stop{width:32px;height:32px;border-radius:50%;border:0;background:var(--elv);color:var(--t2);font-size:13px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.stop:hover{background:#3d2525;color:#c95a50}
+.pwrap{flex:1;height:4px;background:var(--elv);border-radius:2px;cursor:pointer;overflow:hidden}
+.pwrap div{height:100%;background:var(--ac);border-radius:2px;width:0}
+.ptime{font-size:11px;color:var(--t3);min-width:48px;text-align:right}
+
+.ft{grid-column:2;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--t3);border-top:1px solid var(--bd)}
+
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(10,9,7,0.7);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity .25s}
+.ov.open{opacity:1;pointer-events:all}
+.mod{background:var(--srf);border:1px solid var(--bd);border-radius:var(--r16);padding:28px;width:500px;max-width:90vw;max-height:85vh;overflow-y:auto}
+.mt{font-family:'Playfair Display',serif;font-size:20px;font-weight:600;margin-bottom:20px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:11px;font-weight:500;color:var(--t2);margin-bottom:5px;text-transform:uppercase;letter-spacing:1px}
+.inp,.txt,.sel{width:100%;padding:9px 12px;border-radius:var(--r6);border:1px solid var(--bd);background:var(--bg);color:var(--t1);font:14px 'DM Sans',sans-serif;resize:vertical;outline:0}
+.txt{min-height:72px;font-family:'Source Serif 4',serif}
+.inp:focus,.txt:focus,.sel:focus{border-color:var(--acd)}
+.sel{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 5l3 3 3-3' fill='none' stroke='%239e9486' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.ff{display:block;padding:12px;border:1px dashed var(--bd);border-radius:var(--r6);text-align:center;cursor:pointer;color:var(--t3);font-size:12px;background:var(--bg)}
+.ff:hover{border-color:var(--acd);color:var(--t2)}
+.ff.ok{border-style:solid;border-color:var(--acd);color:var(--ac)}
+.ff input{display:none}
+.hint{font-size:10px;color:var(--t3);margin-top:4px}
+.ma{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.btn2{background:var(--elv);color:var(--t2)}
+.btn2:hover{background:var(--hov);color:var(--t1)}
+
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--elv);color:var(--t1);padding:8px 18px;border-radius:18px;font-size:12px;border:1px solid var(--bd);opacity:0;transition:all .3s;pointer-events:none;z-index:2000}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Report */
+.report{position:fixed;inset:0;background:rgba(10,9,7,0.7);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity .3s}
+.report.open{opacity:1;pointer-events:all}
+.rpt-box{background:var(--srf);border:1px solid var(--bd);border-radius:var(--r16);padding:32px;width:420px;max-width:90vw;text-align:center}
+.rpt-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:600;color:var(--ac);margin-bottom:24px}
+.rpt-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd);font-size:14px;color:var(--t2)}
+.rpt-item span:last-child{color:var(--t1);font-weight:500}
+.rpt-review{margin-top:20px;padding:14px;background:var(--acg);border-radius:var(--r6);font-size:12px;color:var(--ac);line-height:1.8;text-align:left}
+.rpt-sent{display:block;color:var(--t2);font-style:italic;padding:3px 0}
+.rpt-close{margin-top:20px;display:inline-flex;align-items:center;gap:6px;padding:8px 24px;border-radius:var(--r6);background:var(--ac);color:#141210;border:0;font:14px 'DM Sans',sans-serif;font-weight:500;cursor:pointer}
+.rpt-close:hover{background:#d4af5a}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <h1>Echo v2<span>逐句精听</span></h1>
+    <div class="speed"><span>语速</span><input type="range" id="speed" min="0.5" max="2" step="0.05" value="1"><span class="v" id="sv">1.0×</span></div>
+  </div>
+
+  <div class="side">
+    <div class="tabs"><button class="tab on" data-tab="mine">我的资料</button><button class="tab" data-tab="builtin">内置题库</button></div>
+    <div class="sbody" id="sb"></div>
+  </div>
+
+  <div class="main" id="mc">
+    <div class="welc" id="ws"><h2>选择资料，开始逐句精听</h2><p>每句话重复 4 遍：盲听×2 → 对照×1 → 跟读×1<br>完成一句后才进入下一句。<br>内置6篇四六级真题，无需上传文件即可开始。</p></div>
+    <div class="panel" id="pa" style="display:none">
+      <div class="phead"><span class="pcnt" id="pcnt">第 0/0 句</span><div class="pbar"><div id="pfill"></div></div></div>
+      <div class="dots" id="dots">
+        <div class="dot" data-ph="0"></div><div class="dline" data-ph="0"></div>
+        <div class="dot" data-ph="1"></div><div class="dline" data-ph="1"></div>
+        <div class="dot" data-ph="2"></div><div class="dline" data-ph="2"></div>
+        <div class="dot" data-ph="3"></div>
+      </div>
+      <div style="text-align:center"><span class="plbl" id="plbl">等待开始</span></div>
+      <span class="badge tts" id="badge">🗣 合成语音</span>
+      <div class="sub" id="sub"></div>
+      <div class="shint" id="shint">🔊 请跟读此句</div>
+      <div class="ctrl">
+        <button class="stop" id="btnStop" style="display:none" title="停止">⏹</button>
+        <button class="play" id="btnPlay">▶</button>
+        <div class="pwrap" id="pwrap"><div id="pfill2"></div></div>
+        <span class="ptime" id="ptime">00:00</span>
+      </div>
+    </div>
+  </div>
+  <div class="ft"></div>
+</div>
+
+<div class="ov" id="ov"><div class="mod"><h3 class="mt" id="mt">添加听力资料</h3>
+<div class="fg"><label>标题</label><input class="inp" id="ftit" placeholder="如：四级听力真题"></div>
+<div class="fg"><label>分类</label><select class="sel" id="fcat"><option>四级</option><option>六级</option><option>考研</option><option>自定义</option></select></div>
+<div class="fg"><label>音频文件（可选）</label><label class="ff" id="ffl"><span id="ffn">点击选择音频，或留空用 TTS 合成语音</span><input type="file" id="fau" accept="audio/*"></label><div class="hint">不上传音频则自动使用浏览器TTS语音朗读</div></div>
+<div class="fg"><label>英文原文 *</label><textarea class="txt" id="fen" placeholder="粘贴听力原文，每句一行效果更佳"></textarea></div>
+<div class="fg"><label>中文翻译</label><textarea class="txt" id="fzh" placeholder="粘贴对应的中文翻译，每句对应一行"></textarea></div>
+<div class="ma"><button class="btn btn2" id="btnCancel">取消</button><button class="btn btn1" id="btnSave">保存</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<audio id="au" preload="auto" style="display:none"></audio>
+<div class="report" id="report"><div class="rpt-box"><div id="reportBody"></div><button class="rpt-close" id="btnReportClose">继续训练</button></div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const D={sb:$('#sb'),ws:$('#ws'),pa:$('#pa'),pcnt:$('#pcnt'),pfill:$('#pfill'),dots:$('#dots'),plbl:$('#plbl'),badge:$('#badge'),sub:$('#sub'),shint:$('#shint'),btnPlay:$('#btnPlay'),btnStop:$('#btnStop'),pwrap:$('#pwrap'),pfill2:$('#pfill2'),ptime:$('#ptime'),speed:$('#speed'),sv:$('#sv'),au:$('#au'),ov:$('#ov'),mt:$('#mt'),ftit:$('#ftit'),fcat:$('#fcat'),fen:$('#fen'),fzh:$('#fzh'),ffn:$('#ffn'),ffl:$('#ffl'),fau:$('#fau'),toast:$('#toast'),report:$('#report'),reportBody:$('#reportBody'),btnReportClose:$('#btnReportClose')};
+
+/* ====== BUILT-IN ====== */
+const BUILTIN=[
+{id:'bi1',title:'四级·校园生活对话',cat:'四级',en:`Hi Sarah, have you decided which elective courses to take this semester?
+I'm still struggling with my schedule.
+I need to fulfill the humanities requirement, but all the interesting courses seem to conflict with my major classes.
+The psychology of decision-making sounds fascinating, but it's only offered on Tuesday afternoons when I have lab.
+There's also a creative writing workshop, though I've heard the professor is quite demanding.
+What about you?
+Are you going to try that new data visualization course everyone's been talking about?`,zh:`嗨 Sarah，你决定这学期选哪些选修课了吗？
+我的课表还在纠结中。
+我需要完成人文学科的学分要求，但所有有趣的课似乎都和专业课冲突了。
+决策心理学听起来很有意思，但它只在周二下午开课，正好和我的实验课冲突。
+还有一个创意写作工作坊，不过我听说那位教授要求非常严格。
+你呢？
+你打算试试大家都在讨论的那门数据可视化课程吗？`},
+{id:'bi2',title:'四级·环境保护短文',cat:'四级',en:`Many cities around the world are taking steps to reduce plastic waste.
+Starting this month, all supermarkets in the city will be required to charge customers a small fee for plastic bags.
+The goal is to encourage more people to bring their own reusable bags when shopping.
+According to environmental experts, a single plastic bag takes up to 500 years to decompose in a landfill.
+In contrast, a reusable cotton bag can replace hundreds of plastic bags over its lifetime.
+The city government has also launched a campaign to educate residents about the importance of reducing single-use plastics.`,zh:`世界各地的许多城市正在采取措施减少塑料垃圾。
+从本月开始，本市所有超市将被要求向顾客收取塑料袋的小额费用。
+目标是鼓励更多人在购物时自带可重复使用的袋子。
+据环境专家称，一个塑料袋在垃圾填埋场中需要长达500年才能分解。
+相比之下，一个可重复使用的棉布袋在其使用寿命内可以替代数百个塑料袋。
+市政府还发起了一项宣传活动，教育居民减少一次性塑料的重要性。`},
+{id:'bi3',title:'四级·科技发展短文',cat:'四级',en:`Artificial intelligence is transforming the way we work and live.
+From virtual assistants that manage our daily schedules to sophisticated algorithms that help doctors diagnose diseases, AI has become an integral part of modern society.
+However, experts warn that we need to be cautious about the ethical implications.
+One major concern is job displacement, as automation threatens to replace workers in manufacturing and even some professional fields.
+At the same time, AI is creating new job opportunities in areas like data science and machine learning engineering.
+The key, researchers say, is to focus on education and retraining programs to help workers adapt to the changing economy.`,zh:`人工智能正在改变我们的工作和生活方式。
+从管理日常日程的虚拟助手，到帮助医生诊断疾病的复杂算法，AI已经成为现代社会不可或缺的一部分。
+然而，专家警告我们需要谨慎对待其伦理影响。
+一个主要的担忧是工作岗位被替代，因为自动化威胁着取代制造业甚至某些专业领域的工人。
+与此同时，AI在数据科学和机器学习工程等领域创造了新的就业机会。
+研究人员表示，关键是要专注于教育和再培训项目，帮助工人适应不断变化的经济。`},
+{id:'bi4',title:'六级·决策疲劳讲座',cat:'六级',en:`Today we're going to discuss the phenomenon known as decision fatigue.
+Have you ever noticed that by the end of a long day, you find it much harder to make even simple choices?
+This is not just your imagination.
+Research has shown that decision-making is a limited cognitive resource.
+Each choice we make throughout the day depletes our mental energy, much like a muscle gets tired after repeated use.
+In one famous study, researchers analyzed parole board decisions and found that prisoners who appeared early in the morning were granted parole about 70 percent of the time, while those who appeared late in the day were granted parole less than 10 percent of the time.
+The judges were experiencing decision fatigue, defaulting to the safer option of denying parole.`,zh:`今天我们将讨论一种被称为决策疲劳的现象。
+你有没有注意到，在漫长的一天结束时，即使是简单的选择也变得更困难？
+这不仅仅是你的想象。
+研究表明，决策是一种有限的认知资源。
+我们一天中做出的每一个选择都在消耗我们的心理能量，就像肌肉在反复使用后会疲劳一样。
+在一项著名的研究中，研究人员分析了假释委员会的决定，发现早上出庭的囚犯有约70%获得假释，而下午晚些时候出庭的囚犯获得假释的比例不到10%。
+法官们正在经历决策疲劳，默认选择了更安全的拒绝假释选项。`},
+{id:'bi5',title:'六级·跨文化沟通讲座',cat:'六级',en:`Good morning everyone.
+Today I want to talk about the importance of cross-cultural communication in the modern workplace.
+As companies become increasingly globalized, the ability to work effectively with colleagues from different cultural backgrounds has become a critical skill.
+One common challenge is the difference between high-context and low-context communication styles.
+In high-context cultures, such as Japan or China, a great deal of meaning is conveyed through non-verbal cues, tone of voice, and the context of the conversation.
+In low-context cultures, like the United States or Germany, communication tends to be more direct and explicit.
+Misunderstandings can easily arise when people from these different backgrounds interact without awareness of these differences.`,zh:`大家早上好。
+今天我想谈谈跨文化沟通在现代职场中的重要性。
+随着公司日益全球化，与来自不同文化背景的同事有效合作的能力已成为一项关键技能。
+一个常见的挑战是高语境和低语境沟通风格之间的差异。
+在高语境文化中，如日本或中国，大量意义通过非语言线索、语调和对话语境传达。
+在低语境文化中，如美国或德国，沟通往往更直接和明确。
+当来自这些不同背景的人在不知晓这些差异的情况下互动时，误解很容易产生。`},
+{id:'bi6',title:'六级·供应链韧性讲座',cat:'六级',en:`The global supply chain crisis that began during the pandemic has fundamentally changed how companies think about their operations.
+For decades, businesses prioritized efficiency above all else, adopting just-in-time manufacturing and relying heavily on suppliers concentrated in a few countries.
+This model worked well when everything was running smoothly, but it proved to be extremely fragile when disruptions occurred.
+Now, many companies are shifting toward a resilience-first approach.
+They are diversifying their supplier bases across multiple regions, holding larger inventories, and in some cases bringing production closer to their main markets.
+This transition is costly and complex, but business leaders argue that the price of not adapting could be even higher.`,zh:`疫情期间开始的全球供应链危机从根本上改变了公司对其运营的思考方式。
+几十年来，企业将效率置于一切之上，采用即时制造模式，并严重依赖集中在少数国家的供应商。
+当一切顺利运行时，这种模式效果很好，但当中断发生时，它被证明极其脆弱。
+现在，许多公司正在转向以韧性为先的方法。
+他们正在多个地区多元化供应商基础，持有更大的库存，并在某些情况下将生产转移到更靠近主要市场的地方。
+这一转型成本高昂且复杂，但商业领袖们认为，不适应的代价可能更高。`},
+{id:'bi7',title:'四级·2024.06 火灾救援',cat:'四级',en:`Six people had to move away from their home to another place after a fire broke out in a building on Main Street Saturday, officials said.
+Firefighters responded to the three-story building shortly after 1 p.m. for a reported structure fire, according to Norwalk Deputy Fire Chief Adam Markowitz.
+Markowitz said crews encountered heavy smoke coming from the second floor when they arrived.
+A team of about 25 firefighters then spent about 25 minutes extinguishing the flames.
+Officials described the structure as a mixed-use building that features commercial businesses on the first floor and residential on the second and third floors.
+Town records list four apartments in the building.
+Due to smoke and heat damage, the four apartments were declared uninhabitable, and the six residents had to move to another place, officials said.
+No injuries were reported in connection with the fire.
+The Norwalk Fire Marshal is investigating the cause and origin of the fire.`,zh:`周六主街上的一栋建筑发生火灾后，六人不得不从家中搬到另一个地方。
+据诺沃克消防局副局长亚当·马科维茨称，消防员在下午1点刚过就赶到了这栋三层建筑。
+消防人员到达现场时发现二楼冒出浓烟。
+由大约25名消防员组成的消防队随后花了大约25分钟灭火。
+据官方描述，该建筑是一栋多功能建筑，一楼为商用，二楼和三楼为居民住宅。
+城镇记录显示这栋建筑里有四套公寓。
+由于烟雾和高温的破坏，这四套公寓被宣布不适合居住，六名居民不得不搬到另一个地方。
+这起火灾无人员伤亡报告。
+诺沃克消防局局长正在调查火灾的原因和起源。`},
+{id:'bi8',title:'四级·2024.06 出生季节研究',cat:'四级',en:`A new study has cast doubt on historic research suggesting that the season or month of someone's birth is associated with an increased risk of certain mental health conditions.
+The study looks at symptoms of anxiety and depression among more than 70,000 older adults in Europe.
+A number of past studies have found a link between season of birth and mental health diagnoses.
+Researchers have suggested that such links could arise from various factors, including nutrient intake, sun exposure, climate, and disease exposure varying across the course of the year.
+However, evidence has been mixed, and more recent studies have suggested that factors such as social class or economic background have more to do with these diagnoses than month of birth.
+Overall, the new study found no significant relationship between participants' month of birth and symptoms of depression or anxiety.
+There was some variability in some countries, but on the whole, there was no systematic pattern.`,zh:`一项新的研究对过去研究提出了质疑，过去研究表明一个人的出生季节或月份与某些心理健康状况的风险增加有关。
+该研究调查了欧洲7万多名老年人的焦虑和抑郁症状。
+过去的一些研究发现了出生季节与精神健康诊断之间的联系。
+研究人员认为这种联系可能源于多种因素，包括营养摄入、日晒、气候以及疾病接触在一年中的变化。
+然而，证据是复杂的，最近更多研究表明社会阶层或经济背景等因素与这些诊断的关系比出生月份更大。
+总体而言，新研究发现参与者的出生月份与抑郁或焦虑症状之间没有显著关系。
+一些国家有差异，但总的来说没有系统性的模式。`},
+{id:'bi9',title:'四级·2024.06 克隆警犬',cat:'四级',en:`Genetic researchers in China have made a clone of a star police dog.
+The clone was born in a laboratory in Beijing in December.
+Tests show that the clone and her mother are almost identical genetically.
+The mother dog helped solve multiple murders and many other crimes.
+The clone has already performed better than traditionally bred dogs on several tests.
+If the clone continues to perform as well as expected, it could mean a huge reduction in the training time for police dogs, which usually takes about five years.
+The ultimate goal of scientists is to produce clones of talented police dogs that can be trained in months instead of years.
+However, this goal is not yet possible due to the current costs of the technology.`,zh:`中国的基因研究人员克隆了一只明星警犬。
+克隆犬于12月在北京的一个实验室诞生。
+试验表明，克隆犬和它母亲的基因几乎完全相同。
+母犬曾帮助破获多起谋杀案和其他许多犯罪案件。
+在多项测试中，克隆犬的表现已经优于传统饲养的警犬。
+如果克隆犬继续保持预期表现，那就意味着警犬训练时间将大大缩短，而通常需要五年左右。
+科学家们的终极目标是培育出几个月就能训练好的克隆天才警犬。
+然而，由于目前的技术成本，这一目标尚不可能实现。`},
+{id:'bi10',title:'六级·2023.12 伴侣教育与健康',cat:'六级',en:`There are many factors that impact our health.
+These include our finances, our emotions, and the way we work.
+Education is one such factor.
+Research suggests that higher levels of education can lead to better health and even greater longevity.
+But what about the education of your partner?
+New research seeks to answer this question.
+Researchers used data from a longitudinal study that was first administered to high school seniors in 1957 and ended in 2011.
+The team found that a person whose spouse had a higher level of education tended to report better health.
+This finding held true even when controlling for the person's own education level.`,zh:`影响我们健康的因素有很多。
+这些因素包括我们的财务状况、情绪和工作方式。
+教育也是其中一个因素。
+研究表明，教育水平较高的人群往往健康状况更良好，甚至寿命也更长。
+但你伴侣的教育水平会带来什么影响呢？
+新的研究试图回答这个问题。
+研究人员使用了一项纵向研究的数据，该数据始于1957年对高中毕业生的调查，于2011年结束。
+研究小组发现，配偶受教育程度越高的人，其健康状况越好。
+这一发现即使在控制个人自身教育水平后依然成立。`},
+{id:'bi11',title:'六级·2024.06 创造力与约束',cat:'六级',en:`Believe it or not, human creativity benefits from constraints.
+According to psychologists, when you have less to work with, you actually begin to see the world differently.
+With constraints, you dedicate your mental energy to acting more resourcefully.
+When challenged, you figure out new ways to be better.
+The researchers point out that constraints are not the enemy of creativity, but rather its catalyst.
+When faced with limitations, people often become more inventive and produce more original solutions.
+This principle applies across many fields, from business innovation to artistic creation.
+In fact, some of the most groundbreaking innovations emerged not from abundance, but from scarcity.`,zh:`信不信由你，人类的创造力得益于局限性。
+根据心理学家的研究，当你可以利用的东西减少时，你实际上会开始以不同的方式看待这个世界。
+有了局限性，你就会把精神能量用于采取更机智的行动。
+遇到挑战时，你就会想出新的办法来做得更好。
+研究人员指出，约束不是创造力的敌人，而是其催化剂。
+面对限制时，人们往往会变得更有创造力，提出更原创的解决方案。
+这一原则适用于许多领域，从商业创新到艺术创作。
+事实上，一些最具突破性的创新并非源于富足，而是源于匮乏。`},
+{id:'bi12',title:'六级·2024.06 超加工食品',cat:'六级',en:`Dietary guidelines form the basis for nutrition advice and regulations around the world.
+While there is strong scientific consensus around most existing guidelines, one question has recently stirred debate: should consumers be warned to avoid ultra-processed foods?
+The debate centers around a system that classifies foods by their degree of industrial processing, ranging from unprocessed to ultra-processed.
+Ultra-processed foods are characteristically designed to be cheap, tasty, and convenient.
+Examples include soft drinks and candy, packaged snacks and pastries, ready-to-heat products, and reconstituted meat products.
+Studies have linked consumption of ultra-processed foods with weight gain and an increased risk of chronic diseases.
+While the mechanisms are not fully understood, some researchers argue that the existing evidence is sufficient to justify discouraging consumption of ultra-processed foods in dietary recommendations.`,zh:`膳食指南是全世界营养建议和法规的基础。
+虽然大多数现行指南都有很强的科学共识，但最近有一个问题引发了争论：是否应该警告消费者避免食用超加工食品？
+辩论围绕一套根据工业加工程度对食品进行分类的系统展开，从未加工食品到超加工食品不等。
+超加工食品的特点是便宜、美味和方便。
+例子包括软饮料和糖果、包装零食和点心、即热产品和重组肉制品。
+研究表明，食用超加工食品与体重增加和慢性疾病风险增加有关联。
+虽然这些关联的机制还不完全清楚，但一些研究人员认为现有证据足以证明在膳食建议中应不鼓励食用超加工食品。`},
+
+
+{id:'bi13',title:'六级·2025.06 电脑维修对话',cat:'六级',atype:'real',audioRange:{start:0,end:420},en:`Good morning. My name is Bob Fetterman. I'm the computer technician.
+Didn't I call for you last week?
+Maybe. I work for Alpha Maintenance.
+I imagine someone from your office called our central office, and I'm the engineer designated to your case.
+Yeah, I spoke to a lady there last Tuesday, which is now 10 days ago.
+I made it clear it was an urgent matter, and please, send someone as soon as possible.
+Couldn't you or someone else have come sooner?
+I'm sorry, but I'm not in charge of scheduling or logistics. I simply do not know.
+All I can tell you is I got the call this week and came as soon as I could.
+I see. Well, I'll have you know my manager is rather indignant that it's taken you this long to come.
+I understand it might not be your fault, but nevertheless, you should know what the feeling is around here.
+I understand, and I'm sorry for any inconvenience.
+I will try to resolve your computer problem as swiftly and optimally as I can.
+What and where is the issue?
+It's this machine right here.
+It was running slow for a while, I guess, and gradually got worse and worse.
+Last Tuesday, it just stopped working altogether.
+If you switch it on, you will see what I mean.
+Okay. Do you know if it's backed up?
+Backed up?
+I mean, do you know if its contents have been copied and saved somewhere else?
+I don't know.
+Well, depending on the ensuing operative scenario, if I need to wipe the system directories clean in order to reconfigure default protocols, then my first intervention should be to intricately retrieve all inventories that I can.
+Otherwise, all data that was stored on its hard drive will be forever lost.
+My manager would know. Let me go get him.`,zh:`早上好。我叫鲍勃·费特曼。我是电脑技术员。
+我上周不是给你打过电话吗？
+或许。我在Alpha Maintenance工作。
+我猜想你们办公室有人给我们的总机打过电话，我是被指派处理你案件的工程师。
+是的，上周二我和那里的一位女士聊过，那是十天前的事了。
+我明确表示这是件紧急的事，请尽快派人过来。
+你或者其他人就不能早点来吗？
+抱歉，但我并不负责日程安排或物流。我真的不知道。
+我只能告诉你，我这周接到了电话，然后尽快赶来了。
+我懂了。嗯，我得告诉你，我的经理对于你花了这么长时间才来感到相当不满。
+我知道这可能不是你的错，但你还是要知道这里的情绪如何。
+我明白，对于给您带来的不便我深表歉意。我会尽力迅速妥善地解决你的电脑问题。
+问题是什么？在哪里？
+就是这台机器。它之前运行缓慢，然后越来越糟。上周二它彻底停止工作了。
+你开机就知道了。
+好的。你知道它有没有备份吗？
+备份？我是说，它的内容有没有被复制保存到别的地方？
+我不知道。
+嗯，根据后续操作情况，如果我需要清除系统目录来重新配置默认协议，那么我首先应该尽量恢复所有能恢复的数据。否则硬盘上所有的数据将永久丢失。
+我经理应该知道。我去叫他。`},
+
+{id:'bi14',title:'六级·2025.06 法律职业对话',cat:'六级',atype:'real',audioRange:{start:420,end:840},en:`Have you given more thought to studying law?
+I've been thinking about it a lot, yes. In fact, this is why I wished to speak to you.
+I wanted to hear more about what it's like.
+A career in law is a beautiful thing in my opinion. Many people will say it's a boring field, but I disagree.
+The thing is, there are many different branches of law and many different jobs.
+You are involved with buildings and construction, right?
+Correct. I'm a solicitor specializing in real estate.
+Most of my work involves mediating land disputes.
+Do you mind giving me an example?
+Sure. So, in many cases, I am employed to arbitrate between two clashing parties.
+Let's say, for example, there are two landowners who are in a thorny disagreement about something, like the borders of their adjacent plots.
+Someone may employ me to break the deadlock and resolve the dispute.
+Often, my work involves negotiating agreements. Plain and simple.
+So, you are saying that a lot of what you do is fix people's legal issues.
+Like, you try to find a solution that benefits everyone, and that prevents a problem from escalating.
+Exactly. Well put.
+You need to remember that courts, like all bureaucracies really, can be very messy, frustrating and expensive.
+For this reason, it's usually better to resolve problems outside of court whenever possible.
+I see. So, besides knowing the law inside out, you need good people skills, right?
+Of course. Any job that involves people requires good interpersonal skills, and any law professional needs to be very eloquent at articulating their argument.
+Right. So, I've been thinking about studying criminal law. I think it sounds very interesting.
+Yes. I'd say there's more money in property law, but the stakes are higher in criminal law.
+I can see how you would find it more interesting.`,zh:`你有没有认真考虑过学习法律？
+是的，我一直在思考这个问题。事实上，这就是我想和你聊的原因。我想了解更多关于法律工作的真实情况。
+在我看来，法律职业是一件很美好的事。很多人会说这是一个枯燥的领域，但我不同意。
+问题是，法律有很多不同的分支和不同的工作。
+你从事的是建筑和房地产领域，对吧？
+没错。我是一名专攻房地产的律师。我的大部分工作涉及调解土地纠纷。
+能举个例子吗？
+当然。很多情况下，我被雇来仲裁两个冲突方。比如说，有两个土地所有者就相邻地块的边界发生了棘手的纠纷。有人可能会雇我来打破僵局，解决争议。
+通常，我的工作涉及谈判协议，简单明了。
+所以，你是说你的大部分工作就是解决人们的法律问题。就像找到一个对大家都有利的解决方案，防止问题升级。
+正是。说得好。你需要记住，法院就像所有官僚机构一样，可能非常混乱、令人沮丧且昂贵。因此，通常最好在庭外解决问题。
+我明白了。所以，除了精通法律之外，你还需要良好的人际交往能力，对吧？
+当然。任何涉及人的工作都需要良好的人际交往能力，而任何法律专业人士都需要善于表达自己的论点。
+对。我一直在考虑学刑法，我觉得这听起来很有趣。
+是的。我认为房地产法更赚钱，但刑法的风险更高。我能理解你为什么觉得它更有趣。`},
+
+{id:'bi15',title:'六级·2025.06 记忆与大脑老化',cat:'六级',atype:'real',audioRange:{start:960,end:1080},en:`When a person tries to access a memory, their brains quickly examine everything stored in it to find the relevant information.
+But as we age, many of us have difficulty retrieving memories.
+In a review published in the journal Trends in Cognitive Sciences on February 11th, researchers propose an explanation for why this might be happening.
+The brains of older adults allocate more space to accumulated knowledge and have more material to navigate when attempting to access memories.
+While this wealth of prior knowledge can make memory retrieval challenging, the researchers say it has its upsides.
+This life experience can aid with creativity and decision-making.
+Researchers looked at several behavioral and brain imaging studies, which show that older adults have difficulty suppressing information that is no longer relevant, and that when searching for a specific memory, they often retrieve other irrelevant memories along with it.
+The studies also showed that when given a cognitive task, older adults rely more heavily on previous knowledge than younger adults do.
+While the researchers focus primarily on the difficulties that these disorderly, crowded memories may pose, they also highlight a few situations in which these same memory patterns may be useful.
+Evidence suggests that older adults show preserved and at times enhanced creativity as a function of enriched memories.
+They further hypothesize that older adults may be well-served by their prior knowledge when it comes to decision-making, where they can pull on their accumulated wisdom.`,zh:`当一个人试图提取一段记忆时，大脑会迅速检查其中存储的所有内容以找到相关信息。
+但随着年龄增长，我们许多人都会出现记忆提取困难的情况。
+在2月11日发表于《认知科学趋势》期刊的一篇综述中，研究人员针对这一现象提出了一种解释。
+老年人的大脑为积累的知识分配了更多空间，在尝试访问记忆时需要处理更多信息素材。
+虽然这些丰富的先验知识可能让记忆检索变得困难，但研究人员表示它也有好的一面——这些生活经验有助于提升创造力和决策能力。
+研究人员查阅了多项行为学和脑成像研究，这些研究表明老年人难以抑制不再相关的信息，而且在寻找特定记忆时，往往会同时提取其他无关记忆。
+研究还表明，在完成认知任务时，老年人比年轻人更依赖先前的知识。
+虽然研究人员主要关注这些杂乱拥挤的记忆可能带来的困难，但他们也强调了一些同样记忆模式可能有用的情境。
+证据表明，由于丰富的记忆，老年人表现出保持甚至有时增强的创造力。
+他们进一步假设，在决策时老年人可以凭借积累的智慧从先前的知识中受益匪浅。`},
+
+];
+
+/* ====== IndexedDB ====== */
+let db;
+function openDB(){return new Promise(r=>{const o=indexedDB.open('EchoV2',1);o.onupgradeneeded=e=>{e.target.result.createObjectStore('mats',{keyPath:'id'});};o.onsuccess=e=>{db=e.target.result;r(db);};o.onerror=()=>r(o.error);});}
+function dbAll(){return new Promise(r=>{const t=db.transaction('mats','readonly');const q=t.objectStore('mats').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([]);});}
+function dbPut(m){return new Promise(r=>{const t=db.transaction('mats','readwrite');t.objectStore('mats').put(m);t.oncomplete=()=>r();});}
+function dbDel(id){return new Promise(r=>{const t=db.transaction('mats','readwrite');t.objectStore('mats').delete(id);t.oncomplete=()=>r();});}
+
+/* ====== STATE ====== */
+const S={
+  mats:[], curId:null, playing:false, paused:false, rate:1,
+  sents:[], zhSents:[], si:-1, pi:-1,
+  timings:[], flt:'all', tab:'mine', auB64:null, editId:null,
+  trainStart:0, sentenceStarts:{}
+};
+
+function curMat(){return S.mats.find(m=>m.id===S.curId)||null}
+function parse(s){return(s||'').split('\n').map(x=>x.trim()).filter(Boolean)}
+function toast(m){D.toast.textContent=m;D.toast.classList.add('show');clearTimeout(D.toast._t);D.toast._t=setTimeout(()=>D.toast.classList.remove('show'),2200)}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function fm(t){const m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function slp(ms){return new Promise(r=>setTimeout(r,ms))}
+const PH=['第1遍 · 盲听','第2遍 · 盲听','第3遍 · 对照','第4遍 · 跟读'];
+
+/* ====== SIDEBAR ====== */
+function rSide(){if(S.tab==='mine')rMine();else if(S.tab==='builtin')rBuiltin();else rVideo();}
+function rMine(){
+  const f=S.flt==='all'?S.mats:S.mats.filter(m=>m.cat===S.flt);
+  D.sb.innerHTML=`
+    <div class="shdr"><span class="sttl">我的资料</span><button class="btn btn1 small" id="bAdd">+ 添加</button></div>
+    <div class="flt">${['all','四级','六级','考研','自定义'].map(c=>`<span class="chip${S.flt===c?' on':''}" data-f="${c}">${c==='all'?'全部':c}</span>`).join('')}</div>
+    <div class="list">${f.length===0?`<div class="emp"><em>&#128194;</em><p>暂无资料<br>点击「添加」或「内置题库」</p></div>`:f.map(m=>`
+      <div class="mi${m.id===S.curId?' on':''}" data-id="${m.id}">
+        <span class="tl">${esc(m.title)}</span>
+        <div class="mt"><span class="tag">${esc(m.cat)}</span><span class="tag tts">${m.atype==='tts'||!m.atype?'TTS':'真人'}</span><span>${m.sc||0}句</span></div>
+        <button class="del" data-del="${m.id}">&times;</button></div>`).join('')}</div>`;
+  const ba=$('#bAdd');if(ba)ba.onclick=()=>openModal();
+  D.sb.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.flt=c.dataset.f;rSide();});
+  D.sb.querySelectorAll('.mi').forEach(el=>el.onclick=()=>select(el.dataset.id));
+  D.sb.querySelectorAll('.del').forEach(b=>b.onclick=async e=>{e.stopPropagation();const m=S.mats.find(x=>x.id===b.dataset.del);if(!m||!confirm('删除「'+m.title+'」？'))return;stopAll();await dbDel(m.id);S.mats=S.mats.filter(x=>x.id!==m.id);if(S.curId===m.id){S.curId=null;showWelc();}rSide();rPanel();toast('已删除');});
+}
+function rBuiltin(){
+  const ids=new Set(S.mats.map(m=>m.id));
+  const f=S.flt==='all'?BUILTIN:BUILTIN.filter(m=>m.cat===S.flt);
+  D.sb.innerHTML=`
+    <div class="shdr"><span class="sttl">内置题库</span></div>
+    <div class="flt">${['all','四级','六级'].map(c=>`<span class="chip${S.flt===c?' on':''}" data-f="${c}">${c==='all'?'全部':c}</span>`).join('')}</div>
+    <div class="list">${f.map(m=>{const ok=ids.has(m.id);return`<div class="bi"><span class="tl">${esc(m.title)}</span><div class="mt"><span class="tag">${esc(m.cat)}</span><span>${parse(m.en).length}句</span></div><div class="bia"><button class="btn-add${ok?' done':''}" data-b="${m.id}" ${ok?'disabled':''}>${ok?'已添加':'+ 添加到我的资料'}</button></div></div>`;}).join('')}</div>`;
+  D.sb.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.flt=c.dataset.f;rSide();});
+  D.sb.querySelectorAll('.btn-add').forEach(b=>b.onclick=async e=>{e.stopPropagation();const bid=b.dataset.b;if(S.mats.find(m=>m.id===bid))return;const bi=BUILTIN.find(m=>m.id===bid);if(!bi)return;const mat={id:bi.id,title:bi.title,cat:bi.cat,en:bi.en,zh:bi.zh,atype:bi.atype||'tts',audioRange:bi.audioRange||null,auB64:'',sc:parse(bi.en).length,ca:new Date().toLocaleDateString('zh-CN'),ua:new Date().toLocaleDateString('zh-CN')};await dbPut(mat);S.mats.push(mat);rSide();select(mat.id);toast('已添加');});
+}
+
+/* ====== SELECT ====== */
+function select(id){S.curId=id;stopAll();S.si=-1;S.pi=-1;const m=S.mats.find(x=>x.id===id)||BUILTIN.find(x=>x.id===id);if(m&&m.audioRange&&m.atype==='real'){D.au.src='cet6_2506_1.mp3';D.au.load();}else{D.au.src='';}if(S.tab!=='mine'){S.tab='mine';D.sb.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab==='mine'));}rSide();rPanel();}
+function switchTab(tab){S.tab=tab;D.sb.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===tab));rSide();if(tab==='video'){D.ws.style.display='none';D.pa.style.display='none';}else if(!S.curId){showWelc();}}
+function showWelc(){D.ws.style.display='';D.pa.style.display='none'}
+function showPanel(){D.ws.style.display='none';D.pa.style.display=''}
+
+/* ====== PANEL ====== */
+function rPanel(){
+  const m=curMat();if(!m){showWelc();return}showPanel();
+  S.sents=parse(m.en);S.zhSents=parse(m.zh||'');
+  const n=S.sents.length;
+  D.pcnt.textContent='第 '+(S.si>=0?S.si+1:'?')+'/'+n+' 句';
+  D.pfill.style.width=S.si>=0?((S.si+1)/n*100)+'%':'0%';
+  const audioType=m.audioRange&&m.atype==='real'?'real':(m.atype||'tts');
+  D.badge.className='badge '+(audioType==='tts'?'tts':'file');
+  D.badge.textContent=audioType==='tts'?'🗣 合成语音':'🎙 真人录音';
+  D.btnPlay.textContent=S.playing?'⏸':(S.paused?'▶':'▶');
+  D.btnStop.style.display=S.playing||S.paused?'inline-flex':'none';
+  upDots();upSub();upProg();
+}
+function upDots(){
+  const ds=D.dots.querySelectorAll('.dot'),ls=D.dots.querySelectorAll('.dline');
+  ds.forEach((d,i)=>{d.classList.remove('pass','cur');if(i<S.pi)d.classList.add('pass');else if(i===S.pi)d.classList.add('cur')});
+  ls.forEach((l,i)=>{l.classList.toggle('pass',i<S.pi)});
+  if(S.paused)D.plbl.textContent='⏸ 已暂停 — 可查看下方原文和翻译';
+  else D.plbl.textContent=S.pi>=0&&S.pi<4?PH[S.pi]:'等待开始';
+  D.plbl.classList.toggle('cur',S.pi>=0);
+}
+function upSub(){
+  if(S.si<0||S.pi<0){D.sub.innerHTML='<div class="ph"><span style="font-size:26px;opacity:.2">&#128218;</span><span>点击播放开始逐句训练</span><span style="font-size:10px;color:var(--t3)">每句重复4遍后进入下一句</span></div>';D.shint.classList.remove('show');return}
+  // When paused: always show English + Chinese so user can read
+  if(S.paused){D.sub.innerHTML=`<div class="en on">${esc(S.sents[S.si]||'')}</div><div class="zh">${esc(S.zhSents[S.si]||'（暂无翻译）')}</div>`;D.shint.classList.remove('show');return}
+  if(S.pi===0||S.pi===1){D.sub.innerHTML='<div class="ph"><span style="font-size:24px;opacity:.2">&#128066;</span><span>第'+(S.pi+1)+'遍 · 专注聆听，不看原文</span></div>';D.shint.classList.remove('show')}
+  else if(S.pi===2){D.sub.innerHTML=`<div class="en on">${esc(S.sents[S.si]||'')}</div><div class="zh">${esc(S.zhSents[S.si]||'（暂无翻译）')}</div>`;D.shint.classList.remove('show')}
+  else if(S.pi===3){D.sub.innerHTML=`<div class="en on">${esc(S.sents[S.si]||'')}</div>`;D.shint.classList.add('show')}
+}
+function upProg(){
+  const a=D.au;if(!a||!a.duration||isNaN(a.duration)){D.pfill2.style.width='0%';D.ptime.textContent='--:--';return}
+  D.pfill2.style.width=(a.currentTime/a.duration*100)+'%';D.ptime.textContent=fm(a.currentTime);
+}
+
+/* ====== STOP ====== */
+function stopAll(){
+  window.speechSynthesis.cancel();if(D.au){D.au.pause();D.au.currentTime=0;}
+  S.playing=false;S.paused=false;S.si=-1;S.pi=-1;D.shint.classList.remove('show');
+}
+
+/* ====== PAUSE ====== */
+function doPause(){
+  window.speechSynthesis.cancel();if(D.au){D.au.pause();}
+  S.playing=false;S.paused=true;
+  rPanel(); // will show paused text
+}
+
+/* ====== CORE: sentence-by-sentence 4-phase ====== */
+async function start(){
+  // If already playing → pause
+  if(S.playing){doPause();return}
+  // If paused → resume
+  if(S.paused){S.paused=false;S.playing=true;rPanel();await resumeFrom(S.si,S.pi);return}
+
+  const m=curMat();if(!m){toast('请先选择资料');return}
+  S.sents=parse(m.en);S.zhSents=parse(m.zh||'');
+  if(!S.sents.length){toast('没有可播放内容');return}
+  S.playing=true;S.paused=false;D.btnPlay.textContent='⏸';D.btnStop.style.display='inline-flex';
+  S.trainStart=Date.now();S.sentenceStarts={};
+  if(m.atype==='file'){buildTimings();}
+  for(let si=0;si<S.sents.length;si++){
+    if(!S.playing)break;
+    S.si=si;rPanel();S.sentenceStarts[si]=Date.now();
+    for(let pi=0;pi<4;pi++){
+      if(!S.playing)break;
+      S.pi=pi;rPanel();
+      if(m.atype==='tts'){await doTTS(si,pi)}else{await doAudio(si,pi)}
+      if(!S.playing)break;
+      if(pi===3&&si<S.sents.length-1)await slp(500);
+    }
+  }
+  if(S.playing){finishPlay();}
+}
+
+/* Resume from specific sentence+phase after pause */
+async function resumeFrom(si,pi){
+  const m=curMat();if(!m)return;
+  D.btnPlay.textContent='⏸';D.btnStop.style.display='inline-flex';
+  for(let i=si;i<S.sents.length;i++){
+    if(!S.playing){S.paused=false;return}
+    S.si=i;rPanel();
+    const startPi=(i===si)?pi:0;
+    for(let j=startPi;j<4;j++){
+      if(!S.playing){S.paused=false;return}
+      S.pi=j;rPanel();
+      if(m.atype==='tts'){await doTTS(i,j)}else{await doAudio(i,j)}
+      if(!S.playing){S.paused=false;return}
+      if(j===3&&i<S.sents.length-1)await slp(500);
+    }
+  }
+  if(S.playing){finishPlay();}
+}
+
+function finishPlay(){
+  S.playing=false;S.paused=false;S.pi=-1;
+  D.btnPlay.textContent='▶';D.btnStop.style.display='none';
+  rPanel();
+  // 生成训练报告
+  const m=curMat();
+  const totalSec=Math.round((Date.now()-S.trainStart)/1000);
+  const min=Math.floor(totalSec/60),sec=totalSec%60;
+  const timeStr=min+'分'+sec+'秒';
+  const n=S.sents.length;
+  // 找到耗时最长的3句作为"需要复习"的句子
+  let sentDurations=[];
+  for(let i=0;i<n;i++){
+    if(S.sentenceStarts[i]){
+      const nextStart=i+1<n?S.sentenceStarts[i+1]:Date.now();
+      sentDurations.push({idx:i,dur:nextStart-S.sentenceStarts[i]});
+    }
+  }
+  sentDurations.sort((a,b)=>b.dur-a.dur);
+  const reviewList=sentDurations.slice(0,3).filter(x=>x.dur>5000);
+  const reportHTML=`
+    <div class="rpt-title">训练完成</div>
+    <div class="rpt-item"><span>材料</span><span>${esc(m?.title||'—')}</span></div>
+    <div class="rpt-item"><span>句子数</span><span>${n} 句</span></div>
+    <div class="rpt-item"><span>总耗时</span><span>${timeStr}</span></div>
+    <div class="rpt-item"><span>平均每句</span><span>${(totalSec/n).toFixed(0)} 秒</span></div>
+    ${reviewList.length?`<div class="rpt-review">建议重点复习以下句子：<br>`+reviewList.map(x=>`<span class="rpt-sent">${esc(S.sents[x.idx].substring(0,40))}…</span>`).join('<br>')+`</div>`:''}
+  `;
+  D.reportBody.innerHTML=reportHTML;
+  D.report.classList.add('open');
+}
+// 关闭报告
+function closeReport(){D.report.classList.remove('open');}
+
+/* TTS Mode: speak one sentence */
+async function doTTS(si,pi){
+  const text=S.sents[si];if(!text)return;
+  upSub();
+  if(pi===3)D.shint.classList.add('show');
+  await speakOne(text);
+  if(!S.playing)return;
+  if(pi===3){await slp(3000);D.shint.classList.remove('show')}else{await slp(500)}
+}
+function speakOne(text){
+  return new Promise((resolve)=>{
+    if(!S.playing){resolve();return}
+    const u=new SpeechSynthesisUtterance(text);
+    u.rate=S.rate;u.lang='en-US';u.volume=1;
+    let done=false;
+    const fin=()=>{if(!done){done=true;resolve()}};
+    u.onend=fin;u.onerror=fin;
+    // safety timeout: max 20s per sentence
+    setTimeout(fin,20000);
+    window.speechSynthesis.speak(u);
+  });
+}
+
+/* Audio File Mode */
+function buildTimings(){
+  const m=curMat();if(!m)return;
+  if(m.audioRange){
+    const sents=m.en.split('\n').filter(x=>x.trim());
+    const allText=sents.join(' ');
+    const allLen=allText.length;
+    let cur=0;
+    S.timings=sents.map(sent=>{
+      const sentStart=m.audioRange.start+(cur/allLen)*(m.audioRange.end-m.audioRange.start);
+      const sentLen=sent.length;
+      cur+=sentLen;
+      const sentEnd=m.audioRange.start+(cur/allLen)*(m.audioRange.end-m.audioRange.start);
+      return {s:sentStart,e:sentEnd};
+    });
+  }else{
+    const a=D.au;const dur=a.duration||60;
+    const lens=S.sents.map(s=>s.length);const tot=lens.reduce((x,y)=>x+y,0);
+    let cur=0;S.timings=S.sents.map((s,i)=>{const d=tot>0?(lens[i]/tot)*dur:dur/S.sents.length;const t={s:cur,e:cur+d};cur+=d;return t});
+  }
+}
+async function doAudio(si,pi){
+  const t=S.timings[si];if(!t)return;
+  const a=D.au;
+  a.playbackRate=S.rate;
+  a.currentTime=t.s;
+  upSub();
+  // 等待 seek 完成
+  await new Promise(r=>{a.onseeked=r;setTimeout(r,100)});
+  try{await a.play()}catch(e){return}
+  await new Promise(r=>{
+    const chk=()=>{if(!S.playing||a.currentTime>=t.e||a.paused||a.ended){a.pause();r()}else requestAnimationFrame(chk)};
+    chk();
+  });
+  if(!S.playing)return;
+  if(pi===3){D.shint.classList.add('show');await slp(3000);D.shint.classList.remove('show')}else{await slp(500)}
+}
+
+/* ====== EVENTS ====== */
+D.speed.oninput=()=>{S.rate=parseFloat(D.speed.value);D.sv.textContent=S.rate.toFixed(1)+'×';if(D.au){D.au.playbackRate=S.rate}}
+D.btnPlay.onclick=start;
+D.btnStop.onclick=()=>{stopAll();rPanel();};
+D.pwrap.onclick=e=>{const m=curMat();if(!m||m.atype==='tts')return;if(!D.au||!D.au.duration||isNaN(D.au.duration))return;const r=D.pwrap.getBoundingClientRect();D.au.currentTime=((e.clientX-r.left)/r.width)*D.au.duration;upProg()}
+if(D.au){D.au.ontimeupdate=upProg;}
+document.onkeydown=e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;if(e.code==='Space'){e.preventDefault();D.btnPlay.click()}if(e.code==='Escape'){if(D.ov.classList.contains('open'))closeModal();else{stopAll();rPanel()}}}
+D.sb.parentElement.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{D.sb.parentElement.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');S.tab=t.dataset.tab;rSide()});
+
+/* ====== MODAL ====== */
+function openModal(em){
+  S.editId=em?em.id:null;D.mt.textContent=em?'编辑资料':'添加资料';
+  D.ftit.value=em?em.title:'';D.fcat.value=em?em.cat:'四级';
+  D.fen.value=em?em.en:'';D.fzh.value=em?em.zh:'';
+  D.ffn.textContent='点击选择音频文件，或留空使用 TTS 合成语音';D.ffl.classList.remove('ok');
+  S.auB64=(em&&em.atype==='file')?(em.auB64||null):null;D.fau.value='';
+  D.ov.classList.add('open');
+}
+function closeModal(){D.ov.classList.remove('open');S.editId=null}
+$('#btnCancel').onclick=closeModal;
+D.ov.onclick=e=>{if(e.target===D.ov)closeModal()}
+D.fau.onchange=e=>{const f=e.target.files[0];if(!f)return;D.ffn.textContent=f.name;D.ffl.classList.add('ok');const r=new FileReader();r.onload=()=>{S.auB64=r.result};r.readAsDataURL(f)}
+$('#btnSave').onclick=async()=>{
+  const title=D.ftit.value.trim(),en=D.fen.value.trim();
+  if(!title){toast('请输入标题');return}if(!en){toast('请输入英文原文');return}
+  if(!S.editId&&!S.auB64){if(!confirm('未上传音频文件，将使用浏览器 TTS 合成语音。确定继续？'))return}
+  const ls=parse(en);
+  const mat={id:S.editId||'mat_'+Date.now(),title,cat:D.fcat.value,en,zh:D.fzh.value.trim(),atype:S.auB64?'file':'tts',auB64:S.auB64||'',sc:ls.length,ca:S.editId?(S.mats.find(m=>m.id===S.editId)?.ca||''):new Date().toLocaleDateString('zh-CN'),ua:new Date().toLocaleDateString('zh-CN')};
+  await dbPut(mat);
+  if(S.editId)S.mats=S.mats.map(m=>m.id===S.editId?mat:m);else S.mats.push(mat);
+  closeModal();rSide();if(!S.editId)select(mat.id);else if(S.curId===S.editId)select(S.editId);toast(S.editId?'已更新':'已添加');
+}
+
+/* ====== INIT ====== */
+D.btnReportClose.onclick=closeReport;
+D.report.onclick=e=>{if(e.target===D.report)closeReport()};
+(async()=>{await openDB();S.mats=await dbAll();rSide();showWelc();if(S.mats.length>0)select(S.mats[0].id)})();
+</script>
+<audio id="realAudio" src="cet6_2506_1.mp3" preload="auto" style="display:none"></audio>
+</body>
+</html>
